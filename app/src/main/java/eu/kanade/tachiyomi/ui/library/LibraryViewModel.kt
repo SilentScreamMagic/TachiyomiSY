@@ -39,6 +39,7 @@ import exh.md.utils.FollowStatus
 import exh.md.utils.MdUtil
 import exh.metadata.metadata.base.RaisedTag
 import exh.metadata.metadata.base.RaisedTitle
+import exh.metadata.metadata.syMetadata
 import exh.metadata.metadata.syMetadataTagsTitles
 import exh.recs.batch.RecommendationSearchHelper
 import exh.source.EH_SOURCE_ID
@@ -74,6 +75,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import logcat.LogPriority
 import mihon.core.common.utils.mutate
 import mihon.core.metro.AppCoroutineScope
@@ -492,6 +497,14 @@ class LibraryViewModel(
         }
         // SY <--
 
+        // SY -->
+        val pageCounts = mutableMapOf</* Manga.id */ Long, Int?>()
+        fun pageCountOf(item: LibraryItem): Int? {
+            if (item.id in pageCounts) return pageCounts[item.id]
+            return item.libraryManga.manga.memo.syPageCount().also { pageCounts[item.id] = it }
+        }
+        // SY <--
+
         // The collator already ignores case, and lowercasing on every comparison is slow on large libraries
         val sortAlphabetically: (LibraryItem, LibraryItem) -> Int = { manga1, manga2 ->
             manga1.libraryManga.manga.title.compareToWithCollator(manga2.libraryManga.manga.title)
@@ -570,6 +583,30 @@ class LibraryViewModel(
                         manga2.libraryManga.manga.genre?.contains(it) ?: false
                     }
                     manga1IndexOfTag.compareTo(manga2IndexOfTag)
+                }
+
+                LibrarySort.Type.PageCount -> {
+                    val pages1 = pageCountOf(manga1)
+                    val pages2 = pageCountOf(manga2)
+                    when {
+                        // Keep entries without a known page count at the end in both directions
+                        pages1 == null && pages2 == null -> 0
+                        pages1 == null -> if (sort.isAscending) 1 else -1
+                        pages2 == null -> if (sort.isAscending) -1 else 1
+                        else -> pages1.compareTo(pages2)
+                    }
+                }
+
+                LibrarySort.Type.PercentRead -> {
+                    val percent1 = manga1.libraryManga.percentRead()
+                    val percent2 = manga2.libraryManga.percentRead()
+                    when {
+                        // Entries with no chapters yet go to the end in both directions
+                        percent1 == null && percent2 == null -> 0
+                        percent1 == null -> if (sort.isAscending) 1 else -1
+                        percent2 == null -> if (sort.isAscending) -1 else 1
+                        else -> percent1.compareTo(percent2)
+                    }
                 }
                 // SY <--
             }
@@ -1470,3 +1507,22 @@ class LibraryViewModel(
         }
     }
 }
+
+// SY -->
+/**
+ * Page count saved by SY's metadata sources, read from the manga's memo.
+ * Sources name the field differently, and nhentai only keeps one preview URL per page.
+ */
+private fun JsonObject.syPageCount(): Int? {
+    val metadata = syMetadata()?.json ?: return null
+    for (key in listOf("length", "pageCount", "pages")) {
+        val value = (metadata[key] as? JsonPrimitive)?.intOrNull
+        if (value != null && value > 0) return value
+    }
+    return (metadata["pageImagePreviewUrls"] as? JsonArray)?.size?.takeIf { it > 0 }
+}
+
+/** Share of chapters marked read, or null when the entry has no chapters. */
+private fun LibraryManga.percentRead(): Double? =
+    if (totalChapters > 0) readCount.toDouble() / totalChapters else null
+// SY <--
