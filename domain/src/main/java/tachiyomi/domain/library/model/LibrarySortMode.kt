@@ -35,6 +35,8 @@ data class LibrarySort(
 
         // SY -->
         data object TagList : Type(0b00100100)
+        data object PageCount : Type(0b00101000)
+        data object PercentRead : Type(0b00101100)
         // SY <--
 
         companion object {
@@ -83,7 +85,7 @@ data class LibrarySort(
                 Type.DateAdded,
                 Type.TrackerMean,
                 Type.Random,
-                /* SY -->*/ Type.TagList, /* SY <--*/
+                /* SY -->*/ Type.TagList, Type.PageCount, Type.PercentRead, /* SY <--*/
             )
         }
         val directions by lazy { setOf(Direction.Ascending, Direction.Descending) }
@@ -114,6 +116,8 @@ data class LibrarySort(
                     "RANDOM" -> Type.Random
                     // SY -->
                     "TAG_LIST" -> Type.TagList
+                    "PAGE_COUNT" -> Type.PageCount
+                    "PERCENT_READ" -> Type.PercentRead
                     // SY <--
                     else -> Type.Alphabetical
                 }
@@ -139,6 +143,8 @@ data class LibrarySort(
             Type.Random -> "RANDOM"
             // SY -->
             Type.TagList -> "TAG_LIST"
+            Type.PageCount -> "PAGE_COUNT"
+            Type.PercentRead -> "PERCENT_READ"
             // SY <--
         }
         val direction = if (direction == Direction.Ascending) "ASCENDING" else "DESCENDING"

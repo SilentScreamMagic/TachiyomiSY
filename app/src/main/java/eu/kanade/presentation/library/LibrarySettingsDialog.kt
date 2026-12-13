@@ -241,6 +241,8 @@ private fun ColumnScope.SortPage(
             trackerMeanPair,
             // SY -->
             tagSortPair,
+            SYMR.strings.action_sort_page_count to LibrarySort.Type.PageCount,
+            SYMR.strings.action_sort_percent_read to LibrarySort.Type.PercentRead,
             // SY <--
             MR.strings.action_sort_random to LibrarySort.Type.Random,
         )
