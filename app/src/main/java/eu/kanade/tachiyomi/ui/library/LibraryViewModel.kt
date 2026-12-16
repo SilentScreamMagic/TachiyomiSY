@@ -197,7 +197,7 @@ class LibraryViewModel(
             // SY <--
             *trackFilters.values.toTypedArray(),
         )
-            .any { it != TriState.DISABLED }
+            .any { it != TriState.DISABLED } /* SY --> */ || prefs.filterPercentRead != null /* SY <-- */
     }
         .distinctUntilChanged()
 
@@ -370,6 +370,7 @@ class LibraryViewModel(
 
         // SY -->
         val filterLewd = preferences.filterLewd
+        val filterPercentRead = preferences.filterPercentRead
         // SY <--
 
         val filterFnDownloaded: (LibraryItem) -> Boolean = {
@@ -404,6 +405,13 @@ class LibraryViewModel(
         val filterFnLewd: suspend (LibraryItem) -> Boolean = {
             applyFilter(filterLewd) { it.libraryManga.manga.isLewd(sourceManager) }
         }
+
+        val filterFnPercentRead: (LibraryItem) -> Boolean = filter@{ item ->
+            if (filterPercentRead == null) return@filter true
+            // Entries without chapters have no percentage, so an active filter hides them
+            val percentRead = item.libraryManga.percentRead() ?: return@filter false
+            percentRead * 100 in filterPercentRead
+        }
         // SY <--
 
         val filterFnTracking: (LibraryItem) -> Boolean = tracking@{ item ->
@@ -426,7 +434,8 @@ class LibraryViewModel(
                 filterFnIntervalCustom(it) &&
                 filterFnTracking(it) &&
                 // SY -->
-                filterFnLewd(it)
+                filterFnLewd(it) &&
+                filterFnPercentRead(it)
             // SY <--
         }
     }
@@ -649,6 +658,8 @@ class LibraryViewModel(
             libraryPreferences.filterIntervalCustom.changes(),
             // SY -->
             libraryPreferences.filterLewd.changes(),
+            libraryPreferences.filterPercentReadMin.changes(),
+            libraryPreferences.filterPercentReadMax.changes(),
             // SY <--
         ) {
             ItemPreferences(
@@ -666,6 +677,7 @@ class LibraryViewModel(
                 filterIntervalCustom = it[11] as TriState,
                 // SY -->
                 filterLewd = it[12] as TriState,
+                filterPercentRead = percentReadRange(min = it[13] as Int, max = it[14] as Int),
                 // SY <--
             )
         }
@@ -1394,6 +1406,8 @@ class LibraryViewModel(
         val filterIntervalCustom: TriState,
         // SY -->
         val filterLewd: TriState,
+        /** Percent read range to keep, or null when the filter covers 0–100% and is off. */
+        val filterPercentRead: ClosedFloatingPointRange<Double>?,
         // SY <--
     )
 
@@ -1526,4 +1540,7 @@ private fun JsonObject.syPageCount(): Int? {
 /** Share of chapters marked read, or null when the entry has no chapters. */
 private fun LibraryManga.percentRead(): Double? =
     if (totalChapters > 0) readCount.toDouble() / totalChapters else null
+
+private fun percentReadRange(min: Int, max: Int): ClosedFloatingPointRange<Double>? =
+    if (min <= 0 && max >= 100) null else min.toDouble()..max.toDouble()
 // SY <--

@@ -162,6 +162,24 @@ private fun ColumnScope.FilterPage(
         state = filterLewd,
         onClick = { viewModel.toggleFilter(LibraryPreferences::filterLewd) },
     )
+    val filterPercentReadMin by viewModel.libraryPreferences.filterPercentReadMin.collectAsState()
+    val filterPercentReadMax by viewModel.libraryPreferences.filterPercentReadMax.collectAsState()
+    SliderItem(
+        value = filterPercentReadMin,
+        valueRange = 0..100 step 5,
+        steps = 19,
+        label = stringResource(SYMR.strings.filter_percent_read_min),
+        valueString = "$filterPercentReadMin%",
+        onChange = { viewModel.setPercentReadFilter(min = it, max = maxOf(it, filterPercentReadMax)) },
+    )
+    SliderItem(
+        value = filterPercentReadMax,
+        valueRange = 0..100 step 5,
+        steps = 19,
+        label = stringResource(SYMR.strings.filter_percent_read_max),
+        valueString = "$filterPercentReadMax%",
+        onChange = { viewModel.setPercentReadFilter(min = minOf(it, filterPercentReadMin), max = it) },
+    )
     // SY <--
 
     val trackers by viewModel.trackersFlow.collectAsState()

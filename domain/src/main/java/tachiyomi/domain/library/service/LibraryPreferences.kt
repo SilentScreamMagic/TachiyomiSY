@@ -107,6 +107,10 @@ class LibraryPreferences(
         "pref_filter_library_lewd_v2",
         TriState.DISABLED,
     )
+
+    val filterPercentReadMin: Preference<Int> = preferenceStore.getInt("pref_filter_library_percent_read_min", 0)
+
+    val filterPercentReadMax: Preference<Int> = preferenceStore.getInt("pref_filter_library_percent_read_max", 100)
     // SY <--
 
     fun filterTracking(id: Int): Preference<TriState> = preferenceStore.getEnum(

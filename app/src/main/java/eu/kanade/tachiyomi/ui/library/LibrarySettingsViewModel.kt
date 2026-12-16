@@ -73,5 +73,10 @@ class LibrarySettingsViewModel(
             libraryPreferences.groupLibraryBy.set(grouping)
         }
     }
+
+    fun setPercentReadFilter(min: Int, max: Int) {
+        libraryPreferences.filterPercentReadMin.set(min)
+        libraryPreferences.filterPercentReadMax.set(max)
+    }
     // SY <--
 }
