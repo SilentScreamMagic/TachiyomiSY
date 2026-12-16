@@ -1509,6 +1509,7 @@ class LibraryViewModel(
 }
 
 // SY -->
+
 /**
  * Page count saved by SY's metadata sources, read from the manga's memo.
  * Sources name the field differently, and nhentai only keeps one preview URL per page.
